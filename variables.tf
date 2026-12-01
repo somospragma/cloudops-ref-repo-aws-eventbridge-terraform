@@ -81,6 +81,17 @@ variable "event_rules" {
     sqs_maximum_retry_attempts    = optional(number, 5)
     sqs_message_group_id          = optional(string, "") # solo para colas FIFO
 
+    # Target Step Functions (extensión v1.4.0). Requerido cuando
+    # target_type = "sfn". EventBridge inicia una ejecución de la state machine
+    # asumiendo sfn_role_arn (rol con states:StartExecution, creado en el Root;
+    # el módulo no crea roles IAM, PC-IAC-023). La retry policy se aplica
+    # siempre; dead_letter_config solo si sfn_dead_letter_arn != "".
+    sfn_target_arn                = optional(string, "")
+    sfn_role_arn                  = optional(string, "")
+    sfn_dead_letter_arn           = optional(string, "")
+    sfn_maximum_event_age_seconds = optional(number, 3600)
+    sfn_maximum_retry_attempts    = optional(number, 5)
+
     enabled    = optional(bool, true)
     input      = optional(string)
     input_path = optional(string)
@@ -94,17 +105,30 @@ variable "event_rules" {
 
   validation {
     condition = alltrue([
-      for k, v in var.event_rules : contains(["lambda", "sqs"], v.target_type)
+      for k, v in var.event_rules : contains(["lambda", "sqs", "sfn"], v.target_type)
     ])
-    error_message = "target_type debe ser 'lambda' o 'sqs'."
+    error_message = "target_type debe ser 'lambda', 'sqs' o 'sfn'."
   }
 
   validation {
     condition = alltrue([
       for k, v in var.event_rules :
-      (v.target_type == "lambda" && v.lambda_function_arn != "") || (v.target_type == "sqs" && v.sqs_target_arn != "")
+      (v.target_type == "lambda" && v.lambda_function_arn != "") ||
+      (v.target_type == "sqs" && v.sqs_target_arn != "") ||
+      (v.target_type == "sfn" && v.sfn_target_arn != "" && v.sfn_role_arn != "")
     ])
-    error_message = "Cada event_rule debe declarar lambda_function_arn (si target_type = \"lambda\") o sqs_target_arn (si target_type = \"sqs\")."
+    error_message = "Cada event_rule debe declarar lambda_function_arn (target_type = \"lambda\"), sqs_target_arn (target_type = \"sqs\") o sfn_target_arn y sfn_role_arn (target_type = \"sfn\")."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.event_rules :
+      v.target_type != "sfn" || (
+        v.sfn_maximum_event_age_seconds >= 60 && v.sfn_maximum_event_age_seconds <= 86400 &&
+        v.sfn_maximum_retry_attempts >= 0 && v.sfn_maximum_retry_attempts <= 185
+      )
+    ])
+    error_message = "sfn_maximum_event_age_seconds debe estar entre 60 y 86400, y sfn_maximum_retry_attempts entre 0 y 185 (límites de EventBridge)."
   }
 }
 

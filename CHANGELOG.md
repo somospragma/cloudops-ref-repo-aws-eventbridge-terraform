@@ -4,6 +4,28 @@ Todas las versiones notables de este módulo se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/) y el módulo
 usa [Semantic Versioning](https://semver.org/).
 
+## [v1.4.0]
+
+### Added
+- **Target Step Functions** para reglas de eventos (`target_type = "sfn"`,
+  recurso `aws_cloudwatch_event_target.sfn`). Campos nuevos en `event_rules`:
+  - `sfn_target_arn`: ARN de la state machine.
+  - `sfn_role_arn`: rol que asume EventBridge para `states:StartExecution`.
+    Lo crea el Root; el módulo no crea roles IAM (PC-IAC-023).
+  - `sfn_maximum_event_age_seconds` (default `3600`) y
+    `sfn_maximum_retry_attempts` (default `5`): retry policy, aplicada siempre.
+  - `sfn_dead_letter_arn` (opcional): DLQ SQS del target.
+- Soporta `input`, `input_path` e `input_transformer`, igual que los targets
+  Lambda y SQS.
+- Validaciones: `sfn_target_arn` y `sfn_role_arn` obligatorios con
+  `target_type = "sfn"`; límites de EventBridge para la retry policy.
+
+### Compatibilidad
+- Retrocompatible: las reglas con `target_type = "lambda"` o `"sqs"` generan
+  los mismos recursos que `v1.3.0`.
+- El target Step Functions aplica solo a `event_rules`; `scheduled_rules`
+  sigue aceptando `lambda` y `sqs`.
+
 ## [v1.3.0]
 
 ### Added

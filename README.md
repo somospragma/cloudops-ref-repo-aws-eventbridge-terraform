@@ -4,6 +4,8 @@
 
 Este módulo de Terraform proporciona una solución completa para la gestión de Amazon EventBridge, permitiendo la creación y configuración de buses de eventos personalizados, reglas de eventos basadas en patrones, reglas programadas (scheduled), targets de **Lambda y/o SQS**, cifrado del bus con CMK propia, y colas de mensajes fallidos (Dead Letter Queue). El módulo está diseñado para facilitar la implementación de arquitecturas event-driven en AWS, siguiendo las mejores prácticas de seguridad y nomenclatura estándar.
 
+> **Novedades v1.4.0:** target **Step Functions** por regla de eventos (`target_type = "sfn"`): EventBridge inicia una ejecución de la state machine asumiendo un rol recibido por variable (`sfn_role_arn`), con input transformer, retry policy (`sfn_maximum_*`) y DLQ opcional (`sfn_dead_letter_arn`). Retrocompatible. Ver [CHANGELOG.md](./CHANGELOG.md).
+>
 > **Novedades v1.3.0:** **archive** del bus para replay (`archive_config`, cifrado con la misma CMK del bus) y **schema registry** de EventBridge (`schema_registry`), ambos opcionales. `environment` acepta `staging` y `poc`. Requiere AWS Provider `>= 6.2.0`. Ver [CHANGELOG.md](./CHANGELOG.md).
 >
 > **Novedades v1.2.0:** target **SQS** por regla (patrón bus → regla → cola SQS + DLQ, además del target Lambda original) y cifrado del bus custom con **CMK propia** (`kms_key_arn`). Cambios retrocompatibles a nivel de recursos; el único ajuste de interfaz es que ahora cada regla debe declarar `target_type` (`"lambda"` | `"sqs"`). Ver [CHANGELOG.md](./CHANGELOG.md).
@@ -14,7 +16,7 @@ Este módulo de Terraform proporciona una solución completa para la gestión de
 - **Cifrado del bus con CMK propia**: `kms_key_arn` cifra el bus custom; vacío = cifrado por defecto de EventBridge (el módulo no crea la clave, la recibe)
 - **Reglas basadas en eventos**: Configuración de reglas que responden a patrones específicos de eventos
 - **Reglas programadas**: Soporte para eventos programados usando expresiones cron o rate
-- **Target Lambda y/o SQS por regla**: `target_type` selecciona el destino; el target SQS lleva su propia DLQ y retry policy por regla (`sqs_dead_letter_arn`, `sqs_maximum_*`)
+- **Target Lambda, SQS o Step Functions por regla**: `target_type` selecciona el destino; el target SQS lleva su propia DLQ y retry policy por regla (`sqs_dead_letter_arn`, `sqs_maximum_*`); el target Step Functions (solo reglas de eventos) recibe el rol de invocación por variable (`sfn_role_arn`) y lleva retry policy y DLQ opcional (`sfn_maximum_*`, `sfn_dead_letter_arn`)
 - **Dead Letter Queue**: Cola opcional para targets Lambda (`create_dlq`); los targets SQS declaran su DLQ por regla
 - **Transformación de entrada**: Soporte para transformar datos de entrada usando input transformers
 - **Nomenclatura estándar**: Convención de nombres consistente basada en cliente, proyecto y entorno
@@ -48,6 +50,45 @@ module "eventbridge" {
       # DLQ y retry propios de esta regla (independientes de create_dlq)
       sqs_dead_letter_arn        = module.sqs.dlq_arns["consumer"]
       sqs_maximum_retry_attempts = 5
+    }
+  }
+}
+```
+
+### Ejemplo — target Step Functions en el bus `default` (patrón S3 → EventBridge → Step Functions)
+
+```hcl
+module "eventbridge" {
+  source = "github.com/somospragma/cloudops-ref-repo-aws-eventbridge-terraform?ref=v1.4.0"
+
+  providers = { aws.project = aws.principal }
+
+  client      = "pragma"
+  project     = "sopp"
+  environment = "prod"
+
+  create_custom_bus = false # los eventos de S3 llegan al bus default
+
+  event_rules = {
+    "manifest-created" = {
+      description    = "Inicia la state machine cuando llega un manifest"
+      target_type    = "sfn"
+      sfn_target_arn = module.sfn.state_machine_arns["pipeline"]
+      sfn_role_arn   = module.iam.role_arns["events"] # rol con states:StartExecution
+      event_pattern = {
+        source      = ["aws.s3"]
+        detail-type = ["Object Created"]
+        detail = {
+          bucket = { name = ["mi-bucket"] }
+          object = { key = [{ wildcard = "metadata/*-Manifest.json" }] }
+        }
+      }
+      input_transformer = {
+        input_paths    = { bucket = "$.detail.bucket.name", key = "$.detail.object.key" }
+        input_template = "{\"manifest_path\": \"s3://<bucket>/<key>\"}"
+      }
+      sfn_maximum_retry_attempts    = 3
+      sfn_maximum_event_age_seconds = 3600
     }
   }
 }
@@ -168,8 +209,15 @@ event_rules = {
   "rule-name" = {
     description          = string           # Descripción de la regla
     event_pattern        = any             # Patrón de eventos (JSON)
-    lambda_function_arn  = string          # ARN de la función Lambda
+    target_type          = string          # "lambda" | "sqs" | "sfn"
+    lambda_function_arn  = string          # ARN de la función Lambda (target_type = "lambda")
     lambda_function_name = string          # Nombre de la función Lambda
+    sqs_target_arn       = string          # ARN de la cola (target_type = "sqs")
+    sfn_target_arn       = string          # ARN de la state machine (target_type = "sfn")
+    sfn_role_arn         = string          # Rol que asume EventBridge para states:StartExecution (target_type = "sfn")
+    sfn_dead_letter_arn           = string # Opcional: DLQ SQS del target sfn
+    sfn_maximum_event_age_seconds = number # Opcional: 3600 por defecto (60-86400)
+    sfn_maximum_retry_attempts    = number # Opcional: 5 por defecto (0-185)
     enabled              = bool            # Opcional: true por defecto
     additional_tags      = map(string)     # Opcional: etiquetas adicionales
   }

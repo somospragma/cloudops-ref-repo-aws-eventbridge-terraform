@@ -34,6 +34,9 @@ locals {
   event_rules_with_sqs = {
     for k, v in var.event_rules : k => v if v.target_type == "sqs"
   }
+  event_rules_with_sfn = {
+    for k, v in var.event_rules : k => v if v.target_type == "sfn"
+  }
 
   scheduled_rules_with_lambda = {
     for k, v in var.scheduled_rules : k => v if v.target_type == "lambda"

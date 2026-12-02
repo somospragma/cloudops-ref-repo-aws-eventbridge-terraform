@@ -129,6 +129,40 @@ resource "aws_cloudwatch_event_target" "sqs" {
   }
 }
 
+# EventBridge Targets (Step Functions state machines for Event-based rules) — extensión v1.4.0
+resource "aws_cloudwatch_event_target" "sfn" {
+  provider = aws.project
+  for_each = local.event_rules_with_sfn
+
+  rule           = aws_cloudwatch_event_rule.this[each.key].name
+  event_bus_name = var.create_custom_bus ? aws_cloudwatch_event_bus.this[0].name : "default"
+  target_id      = "${each.key}-sfn-target"
+  arn            = each.value.sfn_target_arn
+  role_arn       = each.value.sfn_role_arn
+  input          = each.value.input
+  input_path     = each.value.input_path
+
+  dynamic "input_transformer" {
+    for_each = each.value.input_transformer != null ? [each.value.input_transformer] : []
+    content {
+      input_paths    = input_transformer.value.input_paths
+      input_template = input_transformer.value.input_template
+    }
+  }
+
+  dynamic "dead_letter_config" {
+    for_each = each.value.sfn_dead_letter_arn != "" ? [1] : []
+    content {
+      arn = each.value.sfn_dead_letter_arn
+    }
+  }
+
+  retry_policy {
+    maximum_event_age_in_seconds = each.value.sfn_maximum_event_age_seconds
+    maximum_retry_attempts       = each.value.sfn_maximum_retry_attempts
+  }
+}
+
 # EventBridge Targets (Lambda Functions for Scheduled rules)
 resource "aws_cloudwatch_event_target" "lambda_scheduled" {
   provider = aws.project

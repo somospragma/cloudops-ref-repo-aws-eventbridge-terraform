@@ -100,6 +100,18 @@ variable "event_rules" {
       input_template = string
     }))
     additional_tags = optional(map(string), {})
+
+    # Overrides opcionales (v1.5.0) para adoptar reglas EventBridge existentes
+    # (p. ej. con bloques `moved`) sin recrearlas. Todos null por defecto = el
+    # módulo genera los mismos nombres/identificadores que en versiones
+    # anteriores.
+    #   name_override: nombre físico exacto de la regla (y de su tag Name).
+    #   target_id: target_id del target, para cualquier target_type.
+    #   lambda_permission_statement_id: statement_id del aws_lambda_permission
+    #     (solo target_type = "lambda").
+    name_override                  = optional(string)
+    target_id                      = optional(string)
+    lambda_permission_statement_id = optional(string)
   }))
   default = {}
 
@@ -129,6 +141,30 @@ variable "event_rules" {
       )
     ])
     error_message = "sfn_maximum_event_age_seconds debe estar entre 60 y 86400, y sfn_maximum_retry_attempts entre 0 y 185 (límites de EventBridge)."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.event_rules :
+      v.name_override == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.name_override))
+    ])
+    error_message = "name_override debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.event_rules :
+      v.target_id == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.target_id))
+    ])
+    error_message = "target_id debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.event_rules :
+      v.lambda_permission_statement_id == null || can(regex("^[A-Za-z0-9_-]{1,100}$", v.lambda_permission_statement_id))
+    ])
+    error_message = "lambda_permission_statement_id debe tener entre 1 y 100 caracteres: letras, números, '-' o '_' (formato que acepta Lambda)."
   }
 }
 
@@ -160,6 +196,18 @@ variable "scheduled_rules" {
       input_template = string
     }))
     additional_tags = optional(map(string), {})
+
+    # Overrides opcionales (v1.5.0) para adoptar reglas EventBridge existentes
+    # (p. ej. con bloques `moved`) sin recrearlas. Todos null por defecto = el
+    # módulo genera los mismos nombres/identificadores que en versiones
+    # anteriores.
+    #   name_override: nombre físico exacto de la regla (y de su tag Name).
+    #   target_id: target_id del target, para cualquier target_type.
+    #   lambda_permission_statement_id: statement_id del aws_lambda_permission
+    #     (solo target_type = "lambda").
+    name_override                  = optional(string)
+    target_id                      = optional(string)
+    lambda_permission_statement_id = optional(string)
   }))
   default = {}
 
@@ -176,6 +224,30 @@ variable "scheduled_rules" {
       (v.target_type == "lambda" && v.lambda_function_arn != "") || (v.target_type == "sqs" && v.sqs_target_arn != "")
     ])
     error_message = "Cada scheduled_rule debe declarar lambda_function_arn (si target_type = \"lambda\") o sqs_target_arn (si target_type = \"sqs\")."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.scheduled_rules :
+      v.name_override == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.name_override))
+    ])
+    error_message = "name_override debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.scheduled_rules :
+      v.target_id == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.target_id))
+    ])
+    error_message = "target_id debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.scheduled_rules :
+      v.lambda_permission_statement_id == null || can(regex("^[A-Za-z0-9_-]{1,100}$", v.lambda_permission_statement_id))
+    ])
+    error_message = "lambda_permission_statement_id debe tener entre 1 y 100 caracteres: letras, números, '-' o '_' (formato que acepta Lambda)."
   }
 }
 

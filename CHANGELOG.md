@@ -4,6 +4,31 @@ Todas las versiones notables de este módulo se documentan en este archivo.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/) y el módulo
 usa [Semantic Versioning](https://semver.org/).
 
+## [v1.5.0]
+
+### Added
+- Overrides opcionales por regla en `event_rules` y `scheduled_rules`, para
+  adoptar reglas EventBridge existentes (p. ej. con bloques `moved`) sin
+  recrear la regla, su target ni el permiso de Lambda:
+  - `name_override`: nombre físico exacto de la regla. El tag `Name` lo sigue.
+  - `target_id`: `target_id` del target, para todos los `target_type`
+    (`lambda`, `sqs`, `sfn`).
+  - `lambda_permission_statement_id`: `statement_id` del
+    `aws_lambda_permission` (targets Lambda).
+- Validaciones de formato solo cuando el override está definido
+  (`name_override` y `target_id`: `[A-Za-z0-9._-]`, 1 a 64 caracteres;
+  `lambda_permission_statement_id`: `[A-Za-z0-9_-]`, 1 a 100 caracteres).
+- Tests con `terraform test` y `mock_provider` en `tests/`
+  (retrocompatibilidad y overrides) y ejemplo `examples/adopt-existing`.
+
+### Compatibilidad
+- Retrocompatible: los tres campos valen `null` por defecto y, sin ellos, los
+  nombres de regla, `target_id` y `statement_id` son idénticos a `v1.4.0`;
+  no cambian recursos, claves de `for_each` ni atributos.
+- Sin cambios en `required_version` ni en la versión mínima del provider.
+- Fuera de alcance: el nombre del bus, de la DLQ, del archive y del schema
+  registry siguen fijos por convención.
+
 ## [v1.4.0]
 
 ### Added

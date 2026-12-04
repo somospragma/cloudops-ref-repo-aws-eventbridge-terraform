@@ -4,6 +4,8 @@
 
 Este módulo de Terraform proporciona una solución completa para la gestión de Amazon EventBridge, permitiendo la creación y configuración de buses de eventos personalizados, reglas de eventos basadas en patrones, reglas programadas (scheduled), targets de **Lambda y/o SQS**, cifrado del bus con CMK propia, y colas de mensajes fallidos (Dead Letter Queue). El módulo está diseñado para facilitar la implementación de arquitecturas event-driven en AWS, siguiendo las mejores prácticas de seguridad y nomenclatura estándar.
 
+> **Novedades v1.5.0:** overrides opcionales por regla (`name_override`, `target_id`, `lambda_permission_statement_id`) para adoptar reglas EventBridge existentes con bloques `moved`, sin recrear la regla, su target ni el permiso de Lambda. Sin overrides los nombres e identificadores son idénticos a `v1.4.0`. Ver [CHANGELOG.md](./CHANGELOG.md).
+>
 > **Novedades v1.4.0:** target **Step Functions** por regla de eventos (`target_type = "sfn"`): EventBridge inicia una ejecución de la state machine asumiendo un rol recibido por variable (`sfn_role_arn`), con input transformer, retry policy (`sfn_maximum_*`) y DLQ opcional (`sfn_dead_letter_arn`). Retrocompatible. Ver [CHANGELOG.md](./CHANGELOG.md).
 >
 > **Novedades v1.3.0:** **archive** del bus para replay (`archive_config`, cifrado con la misma CMK del bus) y **schema registry** de EventBridge (`schema_registry`), ambos opcionales. `environment` acepta `staging` y `poc`. Requiere AWS Provider `>= 6.2.0`. Ver [CHANGELOG.md](./CHANGELOG.md).
@@ -220,6 +222,9 @@ event_rules = {
     sfn_maximum_retry_attempts    = number # Opcional: 5 por defecto (0-185)
     enabled              = bool            # Opcional: true por defecto
     additional_tags      = map(string)     # Opcional: etiquetas adicionales
+    name_override        = string          # Opcional: nombre físico exacto de la regla (por defecto {client}-{project}-{environment}-rule-<clave>)
+    target_id            = string          # Opcional: target_id del target (por defecto <clave>-lambda-target | <clave>-sqs-target | <clave>-sfn-target)
+    lambda_permission_statement_id = string # Opcional: statement_id del permiso de Lambda (por defecto AllowExecutionFromEventBridge-<clave>)
   }
 }
 ```
@@ -240,9 +245,27 @@ scheduled_rules = {
       input_template = string
     })
     additional_tags      = map(string)     # Opcional: etiquetas adicionales
+    name_override        = string          # Opcional: nombre físico exacto de la regla (por defecto {client}-{project}-{environment}-sch-rule-<clave>)
+    target_id            = string          # Opcional: target_id del target (por defecto <clave>-lambda-scheduled-target | <clave>-sqs-scheduled-target)
+    lambda_permission_statement_id = string # Opcional: statement_id del permiso de Lambda (por defecto AllowExecutionFromEventBridge-<clave>)
   }
 }
 ```
+
+### Overrides para adoptar reglas existentes
+
+`name_override`, `target_id` y `lambda_permission_statement_id` valen `null` por defecto: el módulo genera
+exactamente los mismos nombres e identificadores que en `v1.4.0`. Al definirlos se usan tal cual:
+
+| Campo | Aplica a | Formato validado |
+|-------|----------|------------------|
+| `name_override` | Nombre de la regla y tag `Name` | `[A-Za-z0-9._-]`, 1 a 64 caracteres |
+| `target_id` | Target de la regla (`lambda`, `sqs` o `sfn`) | `[A-Za-z0-9._-]`, 1 a 64 caracteres |
+| `lambda_permission_statement_id` | `aws_lambda_permission` (solo `target_type = "lambda"`) | `[A-Za-z0-9_-]`, 1 a 100 caracteres |
+
+Esto permite importar o mover (`moved`) la regla, el target y el permiso existentes sin ventana sin regla.
+El `source_arn` del permiso sigue apuntando a la regla con el nombre sobrescrito. Ver
+[`examples/adopt-existing`](./examples/adopt-existing/main.tf).
 
 ## Outputs
 

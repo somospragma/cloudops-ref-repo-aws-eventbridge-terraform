@@ -30,6 +30,13 @@ resource "aws_cloudwatch_event_rule" "this" {
   tags = merge(var.tags, {
     Name = local.event_rule_names[each.key]
   }, each.value.additional_tags)
+
+  lifecycle {
+    precondition {
+      condition     = local.rule_names_unique
+      error_message = "Los nombres de regla (name_override o generados) deben ser únicos entre event_rules y scheduled_rules."
+    }
+  }
 }
 
 # EventBridge Rules (Scheduled)
@@ -46,6 +53,13 @@ resource "aws_cloudwatch_event_rule" "scheduled" {
   tags = merge(var.tags, {
     Name = local.schedule_rule_names[each.key]
   }, each.value.additional_tags)
+
+  lifecycle {
+    precondition {
+      condition     = local.rule_names_unique
+      error_message = "Los nombres de regla (name_override o generados) deben ser únicos entre event_rules y scheduled_rules."
+    }
+  }
 }
 
 # EventBridge Targets (Lambda Functions for Event-based rules)
@@ -55,7 +69,7 @@ resource "aws_cloudwatch_event_target" "lambda" {
 
   rule           = aws_cloudwatch_event_rule.this[each.key].name
   event_bus_name = var.create_custom_bus ? aws_cloudwatch_event_bus.this[0].name : "default"
-  target_id      = "${each.key}-lambda-target"
+  target_id      = coalesce(each.value.target_id, "${each.key}-lambda-target")
   arn            = each.value.lambda_function_arn
   input          = each.value.input
   input_path     = each.value.input_path
@@ -93,7 +107,7 @@ resource "aws_cloudwatch_event_target" "sqs" {
 
   rule           = aws_cloudwatch_event_rule.this[each.key].name
   event_bus_name = var.create_custom_bus ? aws_cloudwatch_event_bus.this[0].name : "default"
-  target_id      = "${each.key}-sqs-target"
+  target_id      = coalesce(each.value.target_id, "${each.key}-sqs-target")
   arn            = each.value.sqs_target_arn
   input          = each.value.input
   input_path     = each.value.input_path
@@ -136,7 +150,7 @@ resource "aws_cloudwatch_event_target" "sfn" {
 
   rule           = aws_cloudwatch_event_rule.this[each.key].name
   event_bus_name = var.create_custom_bus ? aws_cloudwatch_event_bus.this[0].name : "default"
-  target_id      = "${each.key}-sfn-target"
+  target_id      = coalesce(each.value.target_id, "${each.key}-sfn-target")
   arn            = each.value.sfn_target_arn
   role_arn       = each.value.sfn_role_arn
   input          = each.value.input
@@ -170,7 +184,7 @@ resource "aws_cloudwatch_event_target" "lambda_scheduled" {
 
   rule           = aws_cloudwatch_event_rule.scheduled[each.key].name
   event_bus_name = var.create_custom_bus ? aws_cloudwatch_event_bus.this[0].name : "default"
-  target_id      = "${each.key}-lambda-scheduled-target"
+  target_id      = coalesce(each.value.target_id, "${each.key}-lambda-scheduled-target")
   arn            = each.value.lambda_function_arn
   input          = each.value.input
   input_path     = each.value.input_path
@@ -208,7 +222,7 @@ resource "aws_cloudwatch_event_target" "sqs_scheduled" {
 
   rule           = aws_cloudwatch_event_rule.scheduled[each.key].name
   event_bus_name = var.create_custom_bus ? aws_cloudwatch_event_bus.this[0].name : "default"
-  target_id      = "${each.key}-sqs-scheduled-target"
+  target_id      = coalesce(each.value.target_id, "${each.key}-sqs-scheduled-target")
   arn            = each.value.sqs_target_arn
   input          = each.value.input
   input_path     = each.value.input_path
@@ -249,7 +263,7 @@ resource "aws_lambda_permission" "allow_eventbridge" {
   provider = aws.project
   for_each = local.event_rules_with_lambda
 
-  statement_id  = "AllowExecutionFromEventBridge-${each.key}"
+  statement_id  = coalesce(each.value.lambda_permission_statement_id, "AllowExecutionFromEventBridge-${each.key}")
   action        = "lambda:InvokeFunction"
   function_name = each.value.lambda_function_name
   principal     = "events.amazonaws.com"
@@ -261,7 +275,7 @@ resource "aws_lambda_permission" "allow_eventbridge_scheduled" {
   provider = aws.project
   for_each = local.scheduled_rules_with_lambda
 
-  statement_id  = "AllowExecutionFromEventBridge-${each.key}"
+  statement_id  = coalesce(each.value.lambda_permission_statement_id, "AllowExecutionFromEventBridge-${each.key}")
   action        = "lambda:InvokeFunction"
   function_name = each.value.lambda_function_name
   principal     = "events.amazonaws.com"

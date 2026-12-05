@@ -2,13 +2,20 @@ locals {
   # Generar nombres de recursos siguiendo la convención de nomenclatura estándar
   event_bus_name = "${var.client}-${var.project}-${var.environment}-event-bus"
 
+  # name_override (opcional por regla, v1.5.0): nombre físico exacto de la regla.
+  # null (default) = nombre generado, idéntico al de versiones anteriores.
   event_rule_names = {
-    for k, v in var.event_rules : k => "${var.client}-${var.project}-${var.environment}-rule-${k}"
+    for k, v in var.event_rules : k => coalesce(v.name_override, "${var.client}-${var.project}-${var.environment}-rule-${k}")
   }
 
   schedule_rule_names = {
-    for k, v in var.scheduled_rules : k => "${var.client}-${var.project}-${var.environment}-sch-rule-${k}"
+    for k, v in var.scheduled_rules : k => coalesce(v.name_override, "${var.client}-${var.project}-${var.environment}-sch-rule-${k}")
   }
+
+  # Los nombres de regla (eventos y programadas) comparten el bus: deben ser
+  # únicos entre ambos mapas. Los nombres generados nunca colisionan entre sí
+  # (prefijos "rule-" y "sch-rule-"), así que solo puede fallar con name_override.
+  rule_names_unique = length(distinct(concat(values(local.event_rule_names), values(local.schedule_rule_names)))) == length(local.event_rule_names) + length(local.schedule_rule_names)
 
   dlq_name = "${var.client}-${var.project}-${var.environment}-event-bus-dlq"
 

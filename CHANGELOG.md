@@ -18,6 +18,10 @@ usa [Semantic Versioning](https://semver.org/).
 - Validaciones de formato solo cuando el override está definido
   (`name_override` y `target_id`: `[A-Za-z0-9._-]`, 1 a 64 caracteres;
   `lambda_permission_statement_id`: `[A-Za-z0-9_-]`, 1 a 100 caracteres).
+- Validaciones: `lambda_permission_statement_id` solo con `target_type = "lambda"`
+  y unicidad de nombres de regla entre `event_rules` y `scheduled_rules`
+  (`precondition` en las reglas). Los nombres generados no colisionan entre sí,
+  por lo que solo pueden fallar configuraciones que usen `name_override`.
 - Tests con `terraform test` y `mock_provider` en `tests/`
   (retrocompatibilidad y overrides) y ejemplo `examples/adopt-existing`.
 

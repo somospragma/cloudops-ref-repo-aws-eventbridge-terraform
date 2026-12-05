@@ -4,6 +4,12 @@
 # el módulo usa sus nombres, target_id y statement_id originales, y los bloques
 # `moved` trasladan el estado: el plan no recrea la regla, el target ni el
 # permiso de Lambda.
+#
+# Para que no se recree nada, el resto de atributos debe coincidir con el estado:
+# `lambda_function_name` en el mismo formato (nombre o ARN; `function_name` del
+# permiso es ForceNew), el ARN del target, `input`, el bus y la DLQ. El módulo
+# agrega el tag `Name` y los `tags` a la regla (cambio in-place). El plan debe
+# mostrar solo `has moved` y cambios in-place.
 
 provider "aws" {
   alias  = "project"

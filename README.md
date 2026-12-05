@@ -267,6 +267,21 @@ Esto permite importar o mover (`moved`) la regla, el target y el permiso existen
 El `source_arn` del permiso sigue apuntando a la regla con el nombre sobrescrito. Ver
 [`examples/adopt-existing`](./examples/adopt-existing/main.tf).
 
+Validaciones adicionales: `lambda_permission_statement_id` solo se admite con `target_type = "lambda"`, y los nombres
+de regla (`name_override` o generados) deben ser únicos entre `event_rules` y `scheduled_rules`, porque comparten el bus.
+Los nombres generados por el módulo nunca colisionan entre sí, de modo que solo puede fallar quien use `name_override`.
+
+Para que la adopción no recree recursos, además de los overrides deben coincidir con lo que está en el estado:
+
+- `lambda_function_name` con el mismo formato que usaba el permiso suelto (nombre o ARN, sin alias distinto):
+  `function_name` de `aws_lambda_permission` fuerza reemplazo (ForceNew), igual que `source_arn` y `event_bus_name`.
+- `lambda_function_arn`, `sqs_target_arn` o `sfn_target_arn`, y `input`, `input_path` o `input_transformer`.
+- El bus (`create_custom_bus`) y la DLQ (`create_dlq`): con `create_dlq = true` el target Lambda agrega
+  `dead_letter_config` y `retry_policy`.
+
+El módulo agrega el tag `Name` y los `tags` del consumidor a la regla adoptada (cambio in-place). Revise el plan:
+debe mostrar solo `has moved` y cambios in-place, sin `destroy` ni `create`.
+
 ## Outputs
 
 | Output | Descripción |

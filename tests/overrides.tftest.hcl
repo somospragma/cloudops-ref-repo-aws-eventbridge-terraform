@@ -306,3 +306,349 @@ run "target_id_longer_than_64_is_rejected" {
 
   expect_failures = [var.event_rules]
 }
+
+run "event_name_override_with_invalid_characters_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "bad" = {
+        description    = "x"
+        event_pattern  = { source = ["a"] }
+        target_type    = "sqs"
+        sqs_target_arn = "arn:aws:sqs:us-east-1:123456789012:q"
+        name_override  = "has spaces"
+      }
+    }
+  }
+
+  expect_failures = [var.event_rules]
+}
+
+run "scheduled_target_id_with_invalid_characters_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    scheduled_rules = {
+      "bad" = {
+        description         = "x"
+        schedule_expression = "rate(1 minute)"
+        target_type         = "sqs"
+        sqs_target_arn      = "arn:aws:sqs:us-east-1:123456789012:q"
+        target_id           = "has spaces"
+      }
+    }
+  }
+
+  expect_failures = [var.scheduled_rules]
+}
+
+run "event_target_id_with_space_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "bad" = {
+        description    = "x"
+        event_pattern  = { source = ["a"] }
+        target_type    = "sqs"
+        sqs_target_arn = "arn:aws:sqs:us-east-1:123456789012:q"
+        target_id      = "bad id"
+      }
+    }
+  }
+
+  expect_failures = [var.event_rules]
+}
+
+run "event_statement_id_with_dot_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "bad" = {
+        description                    = "x"
+        event_pattern                  = { source = ["a"] }
+        target_type                    = "lambda"
+        lambda_function_arn            = "arn:aws:lambda:us-east-1:123456789012:function:f"
+        lambda_function_name           = "f"
+        lambda_permission_statement_id = "not.valid"
+      }
+    }
+  }
+
+  expect_failures = [var.event_rules]
+}
+
+run "scheduled_statement_id_with_dot_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    scheduled_rules = {
+      "bad" = {
+        description                    = "x"
+        schedule_expression            = "rate(1 minute)"
+        target_type                    = "lambda"
+        lambda_function_arn            = "arn:aws:lambda:us-east-1:123456789012:function:f"
+        lambda_function_name           = "f"
+        lambda_permission_statement_id = "not.valid"
+      }
+    }
+  }
+
+  expect_failures = [var.scheduled_rules]
+}
+
+run "event_statement_id_longer_than_100_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "bad" = {
+        description                    = "x"
+        event_pattern                  = { source = ["a"] }
+        target_type                    = "lambda"
+        lambda_function_arn            = "arn:aws:lambda:us-east-1:123456789012:function:f"
+        lambda_function_name           = "f"
+        lambda_permission_statement_id = join("", [for i in range(101) : "a"])
+      }
+    }
+  }
+
+  expect_failures = [var.event_rules]
+}
+
+run "scheduled_name_override_longer_than_64_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    scheduled_rules = {
+      "bad" = {
+        description         = "x"
+        schedule_expression = "rate(1 minute)"
+        target_type         = "sqs"
+        sqs_target_arn      = "arn:aws:sqs:us-east-1:123456789012:q"
+        name_override       = join("", [for i in range(65) : "a"])
+      }
+    }
+  }
+
+  expect_failures = [var.scheduled_rules]
+}
+
+run "scheduled_target_id_longer_than_64_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    scheduled_rules = {
+      "bad" = {
+        description         = "x"
+        schedule_expression = "rate(1 minute)"
+        target_type         = "sqs"
+        sqs_target_arn      = "arn:aws:sqs:us-east-1:123456789012:q"
+        target_id           = join("", [for i in range(65) : "a"])
+      }
+    }
+  }
+
+  expect_failures = [var.scheduled_rules]
+}
+
+run "event_name_override_longer_than_64_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "bad" = {
+        description    = "x"
+        event_pattern  = { source = ["a"] }
+        target_type    = "sqs"
+        sqs_target_arn = "arn:aws:sqs:us-east-1:123456789012:q"
+        name_override  = join("", [for i in range(65) : "a"])
+      }
+    }
+  }
+
+  expect_failures = [var.event_rules]
+}
+
+run "event_statement_id_with_sqs_target_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "bad" = {
+        description                    = "x"
+        event_pattern                  = { source = ["a"] }
+        target_type                    = "sqs"
+        sqs_target_arn                 = "arn:aws:sqs:us-east-1:123456789012:q"
+        lambda_permission_statement_id = "Allow-x"
+      }
+    }
+  }
+
+  expect_failures = [var.event_rules]
+}
+
+run "scheduled_statement_id_with_sqs_target_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    scheduled_rules = {
+      "bad" = {
+        description                    = "x"
+        schedule_expression            = "rate(1 minute)"
+        target_type                    = "sqs"
+        sqs_target_arn                 = "arn:aws:sqs:us-east-1:123456789012:q"
+        lambda_permission_statement_id = "Allow-x"
+      }
+    }
+  }
+
+  expect_failures = [var.scheduled_rules]
+}
+
+# Bordes válidos: 64 caracteres en name_override/target_id y 100 en statement_id
+run "boundary_lengths_are_accepted" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "ok" = {
+        description                    = "x"
+        event_pattern                  = { source = ["a"] }
+        target_type                    = "lambda"
+        lambda_function_arn            = "arn:aws:lambda:us-east-1:123456789012:function:f"
+        lambda_function_name           = "f"
+        name_override                  = join("", [for i in range(64) : "a"])
+        target_id                      = join("", [for i in range(64) : "b"])
+        lambda_permission_statement_id = join("", [for i in range(100) : "c"])
+      }
+    }
+    scheduled_rules = {
+      "ok" = {
+        description                    = "x"
+        schedule_expression            = "rate(1 minute)"
+        target_type                    = "lambda"
+        lambda_function_arn            = "arn:aws:lambda:us-east-1:123456789012:function:f"
+        lambda_function_name           = "f"
+        name_override                  = join("", [for i in range(64) : "d"])
+        target_id                      = join("", [for i in range(64) : "e"])
+        lambda_permission_statement_id = join("", [for i in range(100) : "f"])
+      }
+    }
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_event_rule.this["ok"].name) == 64 && length(aws_cloudwatch_event_rule.scheduled["ok"].name) == 64
+    error_message = "Un name_override de 64 caracteres debe aceptarse."
+  }
+}
+
+# Unicidad de nombres de regla (eventos y programadas comparten el bus)
+run "same_name_override_in_event_and_scheduled_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    event_rules = {
+      "a" = {
+        description    = "x"
+        event_pattern  = { source = ["a"] }
+        target_type    = "sqs"
+        sqs_target_arn = "arn:aws:sqs:us-east-1:123456789012:q"
+        name_override  = "shared-name"
+      }
+    }
+    scheduled_rules = {
+      "b" = {
+        description         = "x"
+        schedule_expression = "rate(1 minute)"
+        target_type         = "sqs"
+        sqs_target_arn      = "arn:aws:sqs:us-east-1:123456789012:q"
+        name_override       = "shared-name"
+      }
+    }
+  }
+
+  expect_failures = [aws_cloudwatch_event_rule.this, aws_cloudwatch_event_rule.scheduled]
+}
+
+run "name_override_equal_to_generated_name_of_another_rule_is_rejected" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
+  }
+
+  variables {
+    scheduled_rules = {
+      "a" = {
+        description         = "x"
+        schedule_expression = "rate(1 minute)"
+        target_type         = "sqs"
+        sqs_target_arn      = "arn:aws:sqs:us-east-1:123456789012:q"
+      }
+      "b" = {
+        description         = "x"
+        schedule_expression = "rate(1 minute)"
+        target_type         = "sqs"
+        sqs_target_arn      = "arn:aws:sqs:us-east-1:123456789012:q"
+        name_override       = "acme-demo-dev-sch-rule-a"
+      }
+    }
+  }
+
+  expect_failures = [aws_cloudwatch_event_rule.scheduled]
+}

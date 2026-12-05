@@ -146,7 +146,7 @@ variable "event_rules" {
   validation {
     condition = alltrue([
       for k, v in var.event_rules :
-      v.name_override == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.name_override))
+      v.name_override == null ? true : can(regex("^[A-Za-z0-9._-]{1,64}$", v.name_override))
     ])
     error_message = "name_override debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
   }
@@ -154,7 +154,7 @@ variable "event_rules" {
   validation {
     condition = alltrue([
       for k, v in var.event_rules :
-      v.target_id == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.target_id))
+      v.target_id == null ? true : can(regex("^[A-Za-z0-9._-]{1,64}$", v.target_id))
     ])
     error_message = "target_id debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
   }
@@ -162,9 +162,17 @@ variable "event_rules" {
   validation {
     condition = alltrue([
       for k, v in var.event_rules :
-      v.lambda_permission_statement_id == null || can(regex("^[A-Za-z0-9_-]{1,100}$", v.lambda_permission_statement_id))
+      v.lambda_permission_statement_id == null ? true : can(regex("^[A-Za-z0-9_-]{1,100}$", v.lambda_permission_statement_id))
     ])
     error_message = "lambda_permission_statement_id debe tener entre 1 y 100 caracteres: letras, números, '-' o '_' (formato que acepta Lambda)."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.event_rules :
+      v.lambda_permission_statement_id == null ? true : v.target_type == "lambda"
+    ])
+    error_message = "lambda_permission_statement_id solo aplica a target_type = \"lambda\"."
   }
 }
 
@@ -229,7 +237,7 @@ variable "scheduled_rules" {
   validation {
     condition = alltrue([
       for k, v in var.scheduled_rules :
-      v.name_override == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.name_override))
+      v.name_override == null ? true : can(regex("^[A-Za-z0-9._-]{1,64}$", v.name_override))
     ])
     error_message = "name_override debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
   }
@@ -237,7 +245,7 @@ variable "scheduled_rules" {
   validation {
     condition = alltrue([
       for k, v in var.scheduled_rules :
-      v.target_id == null || can(regex("^[A-Za-z0-9._-]{1,64}$", v.target_id))
+      v.target_id == null ? true : can(regex("^[A-Za-z0-9._-]{1,64}$", v.target_id))
     ])
     error_message = "target_id debe tener entre 1 y 64 caracteres: letras, números, '.', '-' o '_'."
   }
@@ -245,9 +253,17 @@ variable "scheduled_rules" {
   validation {
     condition = alltrue([
       for k, v in var.scheduled_rules :
-      v.lambda_permission_statement_id == null || can(regex("^[A-Za-z0-9_-]{1,100}$", v.lambda_permission_statement_id))
+      v.lambda_permission_statement_id == null ? true : can(regex("^[A-Za-z0-9_-]{1,100}$", v.lambda_permission_statement_id))
     ])
     error_message = "lambda_permission_statement_id debe tener entre 1 y 100 caracteres: letras, números, '-' o '_' (formato que acepta Lambda)."
+  }
+
+  validation {
+    condition = alltrue([
+      for k, v in var.scheduled_rules :
+      v.lambda_permission_statement_id == null ? true : v.target_type == "lambda"
+    ])
+    error_message = "lambda_permission_statement_id solo aplica a target_type = \"lambda\"."
   }
 }
 

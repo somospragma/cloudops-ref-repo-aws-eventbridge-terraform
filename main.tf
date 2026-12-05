@@ -30,6 +30,13 @@ resource "aws_cloudwatch_event_rule" "this" {
   tags = merge(var.tags, {
     Name = local.event_rule_names[each.key]
   }, each.value.additional_tags)
+
+  lifecycle {
+    precondition {
+      condition     = local.rule_names_unique
+      error_message = "Los nombres de regla (name_override o generados) deben ser únicos entre event_rules y scheduled_rules."
+    }
+  }
 }
 
 # EventBridge Rules (Scheduled)
@@ -46,6 +53,13 @@ resource "aws_cloudwatch_event_rule" "scheduled" {
   tags = merge(var.tags, {
     Name = local.schedule_rule_names[each.key]
   }, each.value.additional_tags)
+
+  lifecycle {
+    precondition {
+      condition     = local.rule_names_unique
+      error_message = "Los nombres de regla (name_override o generados) deben ser únicos entre event_rules y scheduled_rules."
+    }
+  }
 }
 
 # EventBridge Targets (Lambda Functions for Event-based rules)
